@@ -1,7 +1,6 @@
 // Configuração das imagens (Substitua pelos seus arquivos reais se necessário)
-const imagensAcao = ['quero.jpg','escolhe.jpg', 'sim.jpg', 'não.jpg']; 
-const imagensObjetos = ['almoçar.jpg', 'tomar café.jpg', 'biscoito piraque morango.jpg', 'batata frita palito.jpg', 'chocolate nestle.jpg', 'macarrão.jpg', 'pizza.jpg'];
-
+const imagensAcao = [ 'quero.jpg','escolhe.jpg', 'sim.jpg', 'não.jpg', 'não pode.jpg' , 'quero ir.jpg' , 'ó quei.jpg']; 
+const imagensObjetos = ['almoçar.jpg', 'tomar café.jpg', 'café da tarde.jpg', 'café.jpg', 'manteiga.jpg', 'pão de forma.jpg', 'jantar.jpg', 'banheiro.jpg', 'tomar banho.jpg', 'celular.jpg',  'parquinho.jpg', 'caça palavras.jpg', 'biscoito piraque morango.jpg', 'batata frita palito.jpg', 'chocolate nestle.jpg', 'farofa.jpg', 'ketchup.jpg', 'pipoca.jpg', 'queijo.jpg', 'rosquinha.jpg', 'macarrão.jpg', 'queijo ralado.jpg', 'pizza.jpg'];
 
 let itemArrastado = null;
 let textoDigitadoUsuario = "";

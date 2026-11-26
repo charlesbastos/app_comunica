@@ -1,6 +1,6 @@
 /**
- * DragDropTouch Mobile v4 (Correção de Menu de Contexto e Sobreposição)
- * Remove menus de contexto e clones órfãos ao arrastar em dispositivos móveis.
+ * DragDropTouch Mobile v5 (Correção de Cliques e Bloqueios no iOS)
+ * Garante compatibilidade total com o ecossistema iOS/Safari PWA.
  */
 (function () {
     if (!('ontouchstart' in window)) return;
@@ -8,7 +8,7 @@
     var itemArrastadoMobile = null;
     var elementoEspelho = null;
 
-    // Previne que o menu de contexto do sistema apareça nas miniaturas arrastáveis
+    // Previne que o menu de contexto do sistema apareça nas miniaturas
     window.addEventListener('contextmenu', function (e) {
         var target = e.target;
         while (target && target !== document.body) {
@@ -31,14 +31,13 @@
         if (target && target.draggable) {
             itemArrastadoMobile = target;
 
-            // Remove qualquer espelho anterior órfão que possa ter ficado preso por segurança
             limparEspelhosOrfaos();
 
-            // Cria o clone sob o dedo de forma limpa
+            // Cria o clone visual sob o dedo
             elementoEspelho = target.cloneNode(true);
-            elementoEspelho.classList.add('mobile-drag-mirror'); // Classe para identificação fácil
+            elementoEspelho.classList.add('mobile-drag-mirror');
             elementoEspelho.style.position = 'fixed';
-            elementoEspelho.style.pointerEvents = 'none';
+            elementoEspelho.style.pointerEvents = 'none'; // CRÍTICO: Impede que o clone bloqueie cliques
             elementoEspelho.style.opacity = '0.6';
             elementoEspelho.style.zIndex = '99999';
             elementoEspelho.style.width = target.offsetWidth + 'px';
@@ -104,7 +103,7 @@
         evtEnd.initEvent('dragend', true, true);
         itemArrastadoMobile.dispatchEvent(evtEnd);
 
-        // Remove o clone visual imediatamente ao soltar o dedo
+        // Remove o clone visual imediatamente de forma síncrona
         limparEspelhosOrfaos();
 
         itemArrastadoMobile = null;
@@ -115,10 +114,20 @@
         if (elementoEspelho && elementoEspelho.parentNode) {
             elementoEspelho.parentNode.removeChild(elementoEspelho);
         }
-        // Varredura de segurança caso algum evento de toque tenha falhado e deixado clones soltos na tela
         var orfaos = document.querySelectorAll('.mobile-drag-mirror');
         orfaos.forEach(function (el) {
             if (el.parentNode) el.parentNode.removeChild(el);
         });
     }
+
+    // SOLUÇÃO PARA BOTÕES NO IOS:
+    // Mapeia eventos de toque rápidos em botões para disparar o clique de forma forçada no iOS
+    window.addEventListener('DOMContentLoaded', function() {
+        document.body.addEventListener('touchend', function(e) {
+            if (e.target.tagName === 'BUTTON' && !e.target.disabled) {
+                // Dispara o evento de clique padrão que o app.js está escutando
+                e.target.click();
+            }
+        });
+    });
 })();

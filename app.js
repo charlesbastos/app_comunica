@@ -2,8 +2,12 @@
 const imagensAcao = [ 'quero.jpg','escolhe.jpg', 'sim.jpg', 'não.jpg', 'não pode.jpg' , 'quero ir.jpg' , 'ó quei.jpg']; 
 const imagensObjetos = ['almoçar.jpg', 'tomar café.jpg', 'café da tarde.jpg', 'café.jpg', 'manteiga.jpg', 'pão de forma.jpg', 'jantar.jpg', 'banheiro.jpg', 'tomar banho.jpg', 'celular.jpg',  'parquinho.jpg', 'caça palavras.jpg', 'biscoito piraque morango.jpg', 'batata frita palito.jpg', 'chocolate nestle.jpg', 'farofa.jpg', 'ketchup.jpg', 'pipoca.jpg', 'queijo.jpg', 'rosquinha.jpg', 'macarrão.jpg', 'queijo ralado.jpg', 'pizza.jpg'];
 
+
 let itemArrastado = null;
 let textoDigitadoUsuario = "";
+
+// Variável para armazenar a voz em português selecionada (essencial para o iOS)
+let vozPtBr = null;
 
 const containerSuperior = document.getElementById('container-superior');
 const containerInferior = document.getElementById('container-inferior');
@@ -24,7 +28,24 @@ function init() {
     renderMiniaturas(imagensObjetos, 'imagens/objetos/', containerInferior, 'objetos');
     configurarDragAndDrop();
     configurarBotoesLimparCard();
+    carregarVozes();
     limparAplicativo();
+}
+
+// Inicialização e carregamento de vozes compatível com iOS
+function carregarVozes() {
+    if ('speechSynthesis' in window) {
+        // O iOS carrega as vozes de forma síncrona, mas outros sistemas usam o evento onvoiceschanged
+        const buscarVoz = () => {
+            const vozes = window.speechSynthesis.getVoices();
+            // Busca a primeira voz em português disponível (pt-BR ou pt-PT)
+            vozPtBr = vozes.find(v => v.lang.includes('pt-BR') || v.lang.includes('pt'));
+        };
+        buscarVoz();
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+            window.speechSynthesis.onvoiceschanged = buscarVoz;
+        }
+    }
 }
 
 function renderMiniaturas(lista, path, container, origem) {
@@ -164,6 +185,8 @@ function atualizarFraseEControles() {
         btnAudio.disabled = false;
         chkAuto.disabled = false;
 
+        // ATENÇÃO: No iOS PWA, a fala automática via Drop (evento simulado) pode falhar 
+        // caso o usuário não tenha feito um clique prévio na tela para dar permissão de áudio.
         if (chkAuto.checked) {
             falarFrase(fraseFinal);
         }
@@ -190,11 +213,26 @@ function atualizarFraseEControles() {
     }
 }
 
+// Função de fala reestruturada especificamente para as travas do iOS
 function falarFrase(texto) {
     if ('speechSynthesis' in window && texto) {
+        // 1. Cancela qualquer áudio em segundo plano pendente
         window.speechSynthesis.cancel();
+
+        // 2. Instancia a fala exatamente no escopo de execução atual
         const utterance = new SpeechSynthesisUtterance(texto);
+        
+        // 3. Força o idioma e vincula a voz mapeada (crucial para o Safari rodar)
         utterance.lang = 'pt-BR';
+        if (vozPtBr) {
+            utterance.voice = vozPtBr;
+        }
+
+        // Ajustes de estabilidade para evitar cortes no iOS
+        utterance.rate = 1.0; 
+        utterance.pitch = 1.0;
+
+        // 4. Executa o comando de voz
         window.speechSynthesis.speak(utterance);
     }
 }
@@ -223,6 +261,7 @@ caixaFrase.addEventListener('input', () => {
     }
 });
 
+// Evento de clique direto ligado imediatamente à função de áudio
 btnAudio.addEventListener('click', () => {
     falarFrase(caixaFrase.value);
 });
